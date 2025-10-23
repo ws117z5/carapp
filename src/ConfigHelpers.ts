@@ -309,7 +309,7 @@ export class ConfigManager {
     if (config.vk) await appStateManager.updateConfig('vk', config.vk);
     if (config.car) await appStateManager.updateConfig('car', config.car);
     
-    console.log('📥 Configuration imported successfully');
+    console.log('Configuration imported successfully');
   }
 
   static async resetToDefaults(): Promise<void> {
@@ -350,7 +350,7 @@ export class ConfigManager {
       nowPlayingEnabled: true,
     });
     
-    console.log('🔄 Configuration reset to defaults');
+    console.log('Configuration reset to defaults');
   }
 
   static async validateConfig(): Promise<{ valid: boolean; errors: string[] }> {

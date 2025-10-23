@@ -49,6 +49,7 @@ const MusicScreen: React.FC<MusicScreenProps> = ({ onBack, vkToken, initialMusic
   const [isSearching, setIsSearching] = useState(false);
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const searchDebounceRef = React.useRef<number | null>(null);
 
   const displayedMusic = searchQuery ? searchResults : music;
 
@@ -88,52 +89,65 @@ const MusicScreen: React.FC<MusicScreenProps> = ({ onBack, vkToken, initialMusic
     setIsLoading(false);
   };
 
-  const handleSearch = async (query: string) => {
-    setSearchQuery(query);
-    
-    if (!query.trim()) {
-      setSearchResults([]);
+
+  // Debounced search effect
+  useEffect(() => {
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current);
+    }
+    if (!searchQuery.trim() || searchQuery.trim().length < 3) {
+      setSearchResults(searchResults);
+      setIsSearching(false);
       return;
     }
-
     setIsSearching(true);
-    try {
-      // Use music source factory for cross-source search
-      const searchResults = await musicSourceFactory.searchAcrossSources(query);
-      
-      // Flatten and convert MusicTrack[] to legacy format for display
-      const allTracks: MusicTrack[] = [];
-      searchResults.forEach(result => {
-        allTracks.push(...result.tracks);
-      });
-      
-      const legacyResults = allTracks.map(track => ({
-        title: track.title,
-        artist: track.artist,
-        duration: track.duration,
-        id: track.sourceId,
-        aid: track.sourceId,
-        artist_id: track.metadata?.artist_id,
-        owner_id: track.metadata?.owner_id,
-        access_key: track.metadata?.access_key,
-        url: track.url,
-        uuid: track.id,
-        source: track.source,
-      }));
-      
-      setSearchResults(legacyResults);
-    } catch (error) {
-      // Fallback to VK search if factory search fails
-      try {
-        console.log('Factory search failed, falling back to VK search');
-        const results = await searchVkMusicViaScraping(vkToken, query);
-        setSearchResults(results);
-      } catch (vkError) {
-        Alert.alert('Search Error', 'Failed to search music from all sources');
-        console.error('Search error:', error, vkError);
-      }
-    }
-    setIsSearching(false);
+    searchDebounceRef.current = setTimeout(() => {
+      (async () => {
+        try {
+          // Use music source factory for cross-source search
+          const searchResults = await musicSourceFactory.searchAcrossSources(searchQuery);
+          // Flatten and convert MusicTrack[] to legacy format for display
+          const allTracks: MusicTrack[] = [];
+          searchResults.forEach(result => {
+            allTracks.push(...result.tracks);
+          });
+          const legacyResults = allTracks.map(track => ({
+            title: track.title,
+            artist: track.artist,
+            duration: track.duration,
+            id: track.sourceId,
+            aid: track.sourceId,
+            artist_id: track.metadata?.artist_id,
+            owner_id: track.metadata?.owner_id,
+            access_key: track.metadata?.access_key,
+            url: track.url,
+            uuid: track.id,
+            source: track.source,
+          }));
+          setSearchResults(legacyResults);
+        } catch (error) {
+          // Fallback to VK search if factory search fails
+          try {
+            console.log('Factory search failed, falling back to VK search');
+            const results = await searchVkMusicViaScraping(vkToken, searchQuery);
+            setSearchResults(results);
+          } catch (vkError) {
+            Alert.alert('Search Error', 'Failed to search music from all sources');
+            console.error('Search error:', error, vkError);
+          }
+        }
+        setIsSearching(false);
+      })();
+    }, 400);
+    // Cleanup on unmount or query change
+    return () => {
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    };
+  }, [searchQuery]);
+
+  // Handler for TextInput
+  const handleSearchInput = (query: string) => {
+    setSearchQuery(query);
   };
 
   const onRefresh = async () => {
@@ -193,7 +207,8 @@ const MusicScreen: React.FC<MusicScreenProps> = ({ onBack, vkToken, initialMusic
     );
   };
 
-  const renderHeader = () => (
+  // Memoize ListHeaderComponent to prevent FlatList remounting
+  const headerComponent = React.useMemo(() => (
     <View style={styles.headerContent}>
       <View style={styles.searchContainer}>
         <TextInput
@@ -201,14 +216,13 @@ const MusicScreen: React.FC<MusicScreenProps> = ({ onBack, vkToken, initialMusic
           placeholder="Search music..."
           placeholderTextColor="#95a5a6"
           value={searchQuery}
-          onChangeText={handleSearch}
+          onChangeText={handleSearchInput}
           returnKeyType="search"
         />
         {isSearching && (
           <ActivityIndicator size="small" color="#6750a4" style={styles.searchLoader} />
         )}
       </View>
-      
       <View style={styles.statsContainer}>
         <Text style={styles.statsText}>
           {searchQuery 
@@ -228,7 +242,7 @@ const MusicScreen: React.FC<MusicScreenProps> = ({ onBack, vkToken, initialMusic
         )}
       </View>
     </View>
-  );
+  ), [searchQuery, isSearching, searchResults.length, music.length, music]);
 
   const renderEmpty = () => (
     <View style={styles.emptyContainer}>
@@ -268,8 +282,14 @@ const MusicScreen: React.FC<MusicScreenProps> = ({ onBack, vkToken, initialMusic
       <FlatList
         data={displayedMusic}
         renderItem={renderMusicItem}
-        keyExtractor={(item, index) => item.id?.toString() || item.aid?.toString() || index.toString()}
-        ListHeaderComponent={renderHeader}
+        keyExtractor={(item, index) => {
+          // Prefer a stable, unique string key
+          if (item.id) return `id_${item.id}`;
+          if (item.aid) return `aid_${item.aid}`;
+          // fallback: use index, but this is not ideal
+          return `idx_${index}`;
+        }}
+        ListHeaderComponent={headerComponent}
         ListEmptyComponent={renderEmpty}
         refreshControl={
           <RefreshControl

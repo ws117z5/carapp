@@ -62,7 +62,7 @@ export class CacheManager {
         await this.performCleanup();
       }
       
-      console.log('📦 Cache system initialized');
+      console.log('Cache system initialized');
     } catch (error) {
       console.error('Error initializing cache system:', error);
     }
@@ -86,7 +86,7 @@ export class CacheManager {
       // Store through AppStateManager for unified handling
       await appStateManager.setCache(key, entry, entry.expiry);
       
-      console.log(`💾 Cache set: ${key} (${entry.size} bytes, type: ${entry.type})`);
+      console.log(`Cache set: ${key} (${entry.size} bytes, type: ${entry.type})`);
     } catch (error) {
       console.error(`Error setting cache ${key}:`, error);
     }
@@ -106,7 +106,7 @@ export class CacheManager {
         return null;
       }
 
-      console.log(`📖 Cache hit: ${key}`);
+      console.log(`Cache hit: ${key}`);
       return entry.value;
     } catch (error) {
       console.error(`Error getting cache ${key}:`, error);
@@ -226,7 +226,7 @@ export class CacheManager {
         },
       });
       
-      console.log(`🎵 Audio cached: ${trackId} (${audioData.byteLength} bytes)`);
+      console.log(`Audio cached: ${trackId} (${audioData.byteLength} bytes)`);
       return filePath;
     } catch (error) {
       console.error(`Error caching audio file ${trackId}:`, error);
@@ -401,7 +401,7 @@ export class CacheManager {
         await this.clearAudioCache();
       }
       
-      console.log(`🧹 Cleared ${keysToRemove.length} cache entries of type: ${type}`);
+      console.log(`Cleared ${keysToRemove.length} cache entries of type: ${type}`);
       appStateManager.emit('cache:cleared', type);
     } catch (error) {
       console.error(`Error clearing cache by type ${type}:`, error);
@@ -436,7 +436,7 @@ export class CacheManager {
       
       if (expiredKeys.length > 0) {
         await AsyncStorage.multiRemove(expiredKeys);
-        console.log(`🧹 Cleaned up ${expiredKeys.length} expired cache entries`);
+        console.log(`Cleaned up ${expiredKeys.length} expired cache entries`);
       }
     } catch (error) {
       console.error('Error cleaning up expired cache:', error);
@@ -448,7 +448,7 @@ export class CacheManager {
    */
   static async performCleanup(): Promise<void> {
     try {
-      console.log('🧹 Performing cache cleanup...');
+      console.log('Performing cache cleanup...');
       
       // First, remove expired entries
       await this.cleanupExpired();
@@ -470,7 +470,7 @@ export class CacheManager {
       }
       
       const finalStats = await this.getStats();
-      console.log(`🧹 Cleanup completed. Size reduced from ${(stats.totalSize / 1024 / 1024).toFixed(2)}MB to ${(finalStats.totalSize / 1024 / 1024).toFixed(2)}MB`);
+      console.log(`Cleanup completed. Size reduced from ${(stats.totalSize / 1024 / 1024).toFixed(2)}MB to ${(finalStats.totalSize / 1024 / 1024).toFixed(2)}MB`);
       
       appStateManager.emit('cache:cleaned', finalStats);
     } catch (error) {
@@ -526,7 +526,7 @@ export class CacheManager {
       await appStateManager.clearCache();
       await this.clearAudioCache();
       
-      console.log('🧹 All cache cleared');
+      console.log('All cache cleared');
       appStateManager.emit('cache:cleared', 'all');
     } catch (error) {
       console.error('Error clearing all cache:', error);
@@ -541,7 +541,7 @@ export class CacheManager {
       const exists = await RNFS.exists(this.AUDIO_CACHE_DIR);
       if (!exists) {
         await RNFS.mkdir(this.AUDIO_CACHE_DIR);
-        console.log('📁 Audio cache directory created');
+        console.log('Audio cache directory created');
       }
     } catch (error) {
       console.error('Error creating audio cache directory:', error);
@@ -552,7 +552,7 @@ export class CacheManager {
     try {
       const keys = await AsyncStorage.getAllKeys();
       const cacheKeys = keys.filter(key => key.startsWith(this.CACHE_PREFIX));
-      console.log(`📊 Loaded ${cacheKeys.length} cache entries`);
+      console.log(`Loaded ${cacheKeys.length} cache entries`);
     } catch (error) {
       console.error('Error loading cache metadata:', error);
     }

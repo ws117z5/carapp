@@ -85,18 +85,17 @@ public class CarMediaBrowserService extends MediaBrowserService {
             clientPackageName.equals("com.google.android.gms") ||
             clientPackageName.contains("android.auto"))) {
             
-            Log.d(TAG, "🚗🚗🚗 ANDROID AUTO CONNECTION DETECTED! 🚗🚗🚗");
             Log.d(TAG, "Package: " + clientPackageName);
             
             // Notify CarIntegrationModule about Android Auto connection
             CarIntegrationModule.onAndroidAutoConnect();
-            Log.d(TAG, "✅ Notified CarIntegrationModule of Android Auto connection");
+            Log.d(TAG, "Notified CarIntegrationModule of Android Auto connection");
         } else {
-            Log.d(TAG, "❌ Non-Android Auto connection from: " + clientPackageName);
+            Log.d(TAG, "Non-Android Auto connection from: " + clientPackageName);
         }
         
         // Allow Android Auto to browse our media
-        Log.d(TAG, "📁 Returning BrowserRoot for browsing");
+        Log.d(TAG, "Returning BrowserRoot for browsing");
         return new BrowserRoot("root", null);
     }
 

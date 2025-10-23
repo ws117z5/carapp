@@ -22,6 +22,7 @@ import {
   getCacheSize,
   clearMusicCache,
 } from '../vkApi';
+import appStateManager from '../AppStateManager';
 
 interface CacheSettingsScreenProps {
   navigation: any;
@@ -33,15 +34,16 @@ const CacheSettingsScreen: React.FC<CacheSettingsScreenProps> = ({ navigation })
   const [maxSizeInput, setMaxSizeInput] = useState<string>('');
   const [expiryInput, setExpiryInput] = useState<string>('');
 
+  // Shared back handler for both hardware and UI back
+  const handleBack = () => {
+    navigation.goBack();
+    try { appStateManager.emit('screen:changed', 'cache-settings'); } catch (e) {}
+    return true;
+  };
+
   useEffect(() => {
     loadCacheInfo();
-    
-    const handleBackPress = () => {
-      navigation.goBack();
-      return true;
-    };
-
-    const backHandler = BackHandler.addEventListener('hardwareBackPress', handleBackPress);
+    const backHandler = BackHandler.addEventListener('hardwareBackPress', handleBack);
     return () => backHandler.remove();
   }, [navigation]);
 
@@ -131,7 +133,7 @@ const CacheSettingsScreen: React.FC<CacheSettingsScreenProps> = ({ navigation })
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => navigation.goBack()}
+          onPress={handleBack}
         >
           <Text style={styles.backButtonText}>←</Text>
         </TouchableOpacity>

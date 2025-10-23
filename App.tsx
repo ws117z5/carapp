@@ -45,7 +45,7 @@ console.log('NativeModules.CarIntegration:', NativeModules.CarIntegration);
 
 // Setup for react-native-debugger with forced __DEV__
 if (global.__DEV__) {
-  console.log('🐛 Development mode enabled - setting up debugging');
+  console.log('Development mode enabled - setting up debugging');
   
   //Enable network requests in react-native-debugger
   const originalXMLHttpRequest = global.originalXMLHttpRequest ? 

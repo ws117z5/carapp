@@ -37,6 +37,10 @@ export const processVKMusic = async (audioIds?: string[]) => {
   }
 };
 
+const injectionFormer = (type: string, injection: string) => {
+
+}
+
 const VK_LOGIN_URL = 'https://vk.com/login';
 const VK_SESSION_STORAGE_KEY = 'vk_session_data';
 
@@ -135,10 +139,23 @@ export default function VKOAuthScreen({ onSuccess, onCancel }: {
   console.log('VKOAuthScreen component mounted');
   
   const [isLoading, setIsLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [currentUrl, setCurrentUrl] = useState('');
+  const [items, setHistoryState] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const safeAreaInsets = useSafeAreaInsets();
   const webViewRef = useRef<WebView>(null);
+
+  const getLastUrl = () => {
+    if (items.length < 1) return null;
+    return items[items.length - 1];
+  };
+
+  const addHistoryItem = (url: string) => {
+    setHistoryState((prevItems) => {
+      return [...prevItems, url];
+    });
+  };
 
   // Check for existing session on mount
   React.useEffect(() => {
@@ -201,57 +218,18 @@ export default function VKOAuthScreen({ onSuccess, onCancel }: {
     }
   };
 
-  const extractSessionData = async (webView: any) => {
-    // This function is no longer used - session extraction is handled via postMessage
-    // Keeping for backward compatibility but JavaScript injection now uses postMessage directly
-    return null;
-  };
-
-  const handleNavigationStateChange = async (navState: any) => {
-    console.log('VK WebView navigation:', navState.url);
-    setCurrentUrl(navState.url);
-    setIsLoading(navState.loading);
-    setError(null); // Clear any previous errors
-
-    // Check if user successfully logged in - look for authenticated VK pages
-    // After login, VK can redirect to various pages: /id123, /username, /feed, etc.
-    const isAuthenticated = (navState.url.includes('vk.com/') && 
-                            !navState.url.includes('login') && 
-                            !navState.url.includes('restore') &&
-                            !navState.url.includes('captcha') &&
-                            !navState.url.includes('signup') &&
-                            !navState.url.includes('join') &&
-                            navState.url !== 'https://vk.com/' &&
-                            navState.url !== 'https://vk.com' &&
-                            navState.url !== 'https://vk.com/start') &&
-                            !navState.loading;
-
-    if (isAuthenticated) {
-      console.log('VK session detected, extracting session information...');
-      
-      // Wait a bit for the page to fully load, then extract session info only
-      setTimeout(() => {
+  const injectSessionScript = () => {
+    setTimeout(() => {
         if (webViewRef.current) {
           console.log('Injecting session extraction script...');
           
           const extractScript = `
             (function() {
               try {
-                // ENHANCED DEBUG LOGGING - Get all cookies and detailed page info
                 const cookies = document.cookie;
                 const currentUrl = window.location.href;
                 const currentPath = window.location.pathname;
                 const domain = window.location.hostname;
-                
-                // Log everything we can about the current state
-                console.log('=== VK DEBUG SESSION EXTRACTION ===');
-                console.log('URL:', currentUrl);
-                console.log('Path:', currentPath);
-                console.log('Domain:', domain);
-                console.log('Document ready state:', document.readyState);
-                console.log('Raw cookies:', cookies);
-                console.log('Cookies length:', cookies.length);
-                console.log('User agent:', navigator.userAgent);
                 
                 // Parse and log individual cookies
                 const cookieArray = cookies.split(';').map(c => c.trim());
@@ -537,6 +515,58 @@ export default function VKOAuthScreen({ onSuccess, onCancel }: {
 
         }
       }, 1500);
+  }
+
+  const handleNavigationStateChange = async (navState: any) => {
+    console.log('VK WebView navigation:', navState.url);
+    setCurrentUrl(navState.url);
+    setIsLoading(navState.loading);
+    setError(null); // Clear any previous errors
+
+    const last = getLastUrl();
+
+    // Check if user successfully logged in - look for authenticated VK pages
+    // After login, VK can redirect to various pages: /id123, /username, /feed, etc.
+
+
+    let xpathStr = (availableLangs: string[] = ['Главная', 'Опубликовать', 'Main', 'Create', 'Principal', 'Crear']) => {
+      let xpath = "";
+      let xpathContainString = [];
+      for (const title of availableLangs) {
+        xpathContainString.push(`contains(text(),'${title}')`);
+      }
+      xpath += `//span[${xpathContainString.join(' or ')}] | //div[${xpathContainString.join(' or ')}]`;
+      return xpath;
+    };
+
+    if (!isAuthenticated && !navState.loading) {
+
+      setTimeout(() => {
+        if (webViewRef.current) {
+          let extractScript = `
+            (function() {
+            try {
+              var xpath = "${xpathStr()}";
+              var matchingElement = document.evaluate(xpath, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+              window.ReactNativeWebView.postMessage(JSON.stringify({
+                type: 'AUTHENTICATION_STATUS',
+                value: matchingElement ? true : false
+              }));
+            } catch (e) {
+              console.log('Error checking auth status:', e);
+            }
+            })()`;
+            console.log('Checking auth status...');
+            webViewRef.current.injectJavaScript(extractScript);
+        }
+      }, 1500);
+    }
+
+    if (isAuthenticated && !navState.loading) {
+      console.log('VK session detected, extracting session information...');
+      
+      // Wait a bit for the page to fully load, then extract session info only
+      //injectSessionScript();
     }
   };
 
@@ -654,6 +684,12 @@ export default function VKOAuthScreen({ onSuccess, onCancel }: {
       
       // Handle different message types
       switch (parsedData.type) {
+        case 'AUTHENTICATION_STATUS':
+          if (parsedData.value) {
+            setIsAuthenticated(true);
+            injectSessionScript();
+          }
+          break;
         case 'RAW_COOKIES':
           
           // Pass the raw cookies to your success handler for external parsing
@@ -693,23 +729,6 @@ export default function VKOAuthScreen({ onSuccess, onCancel }: {
           break;
           
         case 'DEBUG_INFO':
-          console.log('=== VK DEBUG INFO RECEIVED ===');
-          console.log('URL:', parsedData.url);
-          console.log('Cookies length:', parsedData.cookies.length);
-          console.log('All cookie names:', parsedData.allCookieNames);
-          console.log('Found cookies:', parsedData.foundCookies);
-          console.log('Session-like cookies:', parsedData.sessionLikeCookies);
-          console.log('Pattern results:', parsedData.patternResults);
-          console.log('Alternative session ID:', parsedData.alternativeSessionId);
-          console.log('Alternative user ID:', parsedData.alternativeUserId);
-          console.log('localStorage data:', parsedData.localStorageData);
-          console.log('sessionStorage data:', parsedData.sessionStorageData);
-          console.log('Meta tags:', parsedData.metaTags);
-          console.log('User name:', parsedData.userName);
-          console.log('User photo:', parsedData.userPhoto);
-          console.log('Document ready state:', parsedData.documentReadyState);
-          console.log('Page title:', parsedData.pageTitle);
-          console.log('Individual cookies:', parsedData.cookiesArray);
           
           // Show enhanced debug alert with cookie analysis
           const cookieAnalysis = Object.keys(parsedData.sessionLikeCookies || {}).length > 0 
@@ -799,14 +818,6 @@ export default function VKOAuthScreen({ onSuccess, onCancel }: {
           break;
           
         case 'MANUAL_DEBUG':
-          console.log('=== MANUAL DEBUG INFO ===');
-          console.log('URL:', parsedData.url);
-          console.log('Cookies:', parsedData.cookies);
-          console.log('Cookie data:', parsedData.cookieData);
-          console.log('Cookie count:', parsedData.cookieCount);
-          console.log('Ready State:', parsedData.readyState);
-          console.log('Title:', parsedData.title);
-          
           // Create a detailed cookie list for the alert
           const cookieList = Object.entries(parsedData.cookieData || {})
             .slice(0, 10) // Show first 10 cookies
@@ -936,23 +947,23 @@ export default function VKOAuthScreen({ onSuccess, onCancel }: {
     }
   };
 
-/**
- * scanScope
- * Script to trace debug console scope for some parameter
- * @param whatToScan 
- * @param scanValue 
- */
-let scanScope = (whatToScan: any, scanValue: string) => {
-	for (var key in whatToScan) {
-		if (whatToScan[key].includes(scanValue)) {
-			console.log(key + ' = ' + whatToScan[key]); 		
-		} else {
-			if ((typeof whatToScan[key] === "object") && (key !== null)) {
-				scanScope(whatToScan[key], scanValue);
-			}
-		}
-	}
-}
+  /**
+   * scanScope
+   * Script to trace debug console scope for some parameter
+   * @param whatToScan 
+   * @param scanValue 
+   */
+  let scanScope = (whatToScan: any, scanValue: string) => {
+    for (var key in whatToScan) {
+      if (whatToScan[key].includes(scanValue)) {
+        console.log(key + ' = ' + whatToScan[key]); 		
+      } else {
+        if ((typeof whatToScan[key] === "object") && (key !== null)) {
+          scanScope(whatToScan[key], scanValue);
+        }
+      }
+    }
+  }
 
   return (
     <View style={styles.container}>
@@ -1001,7 +1012,11 @@ let scanScope = (whatToScan: any, scanValue: string) => {
             ref={webViewRef}
             source={{ uri: VK_LOGIN_URL }}
             startInLoadingState={true}
-            onNavigationStateChange={handleNavigationStateChange}
+            onNavigationStateChange={(navState) => {
+                addHistoryItem(navState.url);
+                handleNavigationStateChange(navState);
+              }
+            }
             onMessage={handleMessage}
             onError={handleError}
             onHttpError={handleHttpError}

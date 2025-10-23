@@ -302,12 +302,11 @@ export var VkSessionInfo: VkSessionInfo = {
 let preloadDepth = 0;
 const MAX_PRELOAD_DEPTH = 3;
 
-function getHeaders(extraHeaders: any = {}) {
+const getHeaders = (extraHeaders: any = {}) => {
   return { ...defaultHeaders, ...extraHeaders };
 }
 
-
-export function initSession(sessionData: any): any {
+export const initSession = (sessionData: any): any => {
   const sessionInfo = typeof sessionData === 'string' ? JSON.parse(sessionData) : sessionData;
 
   defaultHeaders['Cookie'] = sessionInfo.cookies || '';
@@ -322,7 +321,7 @@ export function initSession(sessionData: any): any {
 }
 
 // Function to initialize session from storage
-export async function initSessionFromStorage(): Promise<any | null> {
+export const initSessionFromStorage = async (): Promise<any | null> => {
   try {
     const { loadSessionFromStorage } = await import('./VKOAuthScreen');
     return await loadSessionFromStorage();
@@ -332,7 +331,7 @@ export async function initSessionFromStorage(): Promise<any | null> {
   }
 }
 
-function deobfuscator (e: any, t: any): any {
+const deobfuscator = (e: any, t: any): any => {
       let n = e.length;
       if (n) {
           const a = function(e: any, t: any) {
@@ -354,11 +353,11 @@ function deobfuscator (e: any, t: any): any {
       return e
   }
 
-function converter (e: any, t: any, vkid:any): any {
+const converter = (e: any, t: any, vkid:any): any => {
   return deobfuscator(e, t ^ vkid);
 }
 
-function m3u8liker(e: any, vkid:any):any {
+const m3u8liker = (e: any, vkid:any):any => {
   let t, n, a: string = e.split("?extra=")[1].split("#"), r: string|string[] = "" === a[1] ? "" : idformer(a[1]);
   if (a = idformer(a[0]), "string" != typeof r || !a)
       return e;
@@ -376,7 +375,7 @@ function m3u8liker(e: any, vkid:any):any {
       return a
 }
 
-function idformer(e: any): any {
+const idformer = (e: any): any => {
     if (!e || e.length % 4 == 1)
         return !1;
     let t = 0, n, a = 0, s = 0, c = "";
@@ -386,6 +385,15 @@ function idformer(e: any): any {
         a++ % 4) && (c += String.fromCharCode(255 & t >> (-2 * a & 6)));
     return c
 }
+
+
+const vk_query_rand = (e: number, t: number) => {
+  return Math.random() * (t - e + 1) + e
+}
+
+const generateQueryId = () => {
+  return vk_query_rand(-9223372035, 9223372035).toFixed(0).concat(vk_query_rand(0, 999999999).toFixed(0))
+};
 
 // VK Audio reloading and processing
 export async function reloadAndProcessAudios(audioIds: string, tracksMap: Map<number, number>): Promise<any[]> {
@@ -629,7 +637,7 @@ async function preloadForSessionInfo(): Promise<VkSessionInfo> {
     console.log('al_page.php response:', pageJson);
     
     // Extract al_id using JSON path: statsMeta.id
-    if (!pageJson['statsMeta'] || !pageJson['statsMeta']['id'] ) {
+    if (!pageJson['statsMeta'] || pageJson['statsMeta']['id'] == 'undefined') {
       throw new Error('Could not find statsMeta.id in page response');
     }
 
@@ -654,7 +662,7 @@ async function preloadForSessionInfo(): Promise<VkSessionInfo> {
     console.log('al_audio.php response:', audioJson);
     
     //Extract section_id using JSON path: payload[1][1] -> parse data-section-id
-    const htmlContent = (audioJson['payload'] && audioJson['payload'][1] && audioJson['payload'][1][1]) ? audioJson['payload'][1][1] : null;
+    const htmlContent = (checkPayload(audioJson)) ? audioJson['payload'][1][1] : null;
     if (!htmlContent || typeof htmlContent !== 'string') {
       throw new Error('Could not find HTML content in audio response');
     }
@@ -689,7 +697,7 @@ async function preloadForSessionInfo(): Promise<VkSessionInfo> {
     console.log('catalog response:', catalogJson);
     
     // Extract playlist using JSON path: payload[1][1].playlist
-    const playlistData = (catalogJson['payload'] && catalogJson['payload'][1] && catalogJson['payload'][1][1]) ? catalogJson['payload'][1][1] : [];
+    const playlistData = (checkPayload(catalogJson)) ? catalogJson['payload'][1][1] : [];
     if (!playlistData.playlist || !Array.isArray(playlistData.playlist.list)) {
       throw new Error('Could not find playlist in catalog response');
     }
@@ -743,14 +751,14 @@ async function fetchVkMusicViaInternalApi(): Promise<any[]> {
     while (nextFrom != '' && i < limiter) {
       const catalogResponse = await fetch('https://vk.com/audio?act=load_catalog_section', {
         method: 'POST',
-        headers: defaultHeaders,
+        headers: VkSessionInfo.headers || defaultHeaders,
         body: `al=1&section_id=${VkSessionInfo.section_id}&_smt=audio:1&start_from=${nextFrom}`
       });
       let catalogJson = await catalogResponse.json();
       console.log('catalog response:', catalogJson);
 
       // Update nextFrom for the next iteration
-      const playlistData = (catalogJson['payload'] && catalogJson['payload'][1] && catalogJson['payload'][1][1]) ? catalogJson['payload'][1][1] : [];
+      const playlistData = (checkPayload(catalogJson)) ? catalogJson['payload'][1][1] : [];
       nextFrom = playlistData['next_from'] && playlistData['next_from'] !== '' ? playlistData['next_from'] : '';
 
       if (playlistData['playlist']['list'] && playlistData['playlist']['list'].length > 0) {
@@ -788,6 +796,10 @@ async function fetchVkMusicViaInternalApi(): Promise<any[]> {
 }
 
 
+const checkPayload = (responseJson: any) => {
+  return responseJson['payload'] && responseJson['payload'][1] && responseJson['payload'][1][1]
+}
+
 
 export async function searchVkMusicViaScraping(sessionData: string, query: string): Promise<any[]> {
   try {
@@ -803,10 +815,14 @@ export async function searchVkMusicViaScraping(sessionData: string, query: strin
 
     console.log('Searching VK music via scraping for query:', query);
 
+    const headers = getHeaders({ ...VkSessionInfo.headers, ...{
+      'referer': `https://vk.com/audios2623877?q=${query}`,
+    }});
+    
     const response = await fetch('https://vk.com/audio?act=section', {
         method: 'POST',
-        headers: VkSessionInfo.headers || defaultHeaders,
-        body: `_smt=audio:6&al=1&claim=0&is_layer=0&owner_id=${VkSessionInfo.owner_id}&q=${query}&query_id=${VkSessionInfo.qid}&section=search`
+        headers: headers,
+        body: `_smt=audio:6&al=1&claim=0&is_layer=0&owner_id=${VkSessionInfo.owner_id}&q=${query}&query_id=${generateQueryId()}&section=search`
       });
 
     if (!response.ok) {
@@ -816,7 +832,7 @@ export async function searchVkMusicViaScraping(sessionData: string, query: strin
     const responseJson = await response.json();
 
 
-    if (!responseJson['payload'] || !responseJson['payload'][1] || !responseJson['payload'][1][1] || !responseJson['payload'][1][1]['playlists']) {
+    if (!checkPayload(responseJson) || !responseJson['payload'][1][1]['playlists']) {
       throw new Error('Invalid search response format');
     }
 

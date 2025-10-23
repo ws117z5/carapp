@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Alert, ScrollView, TextInput, ActivityIndicator, BackHandler } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Alert, ScrollView, TextInput, ActivityIndicator, BackHandler, Modal } from 'react-native';
+import { WebView } from 'react-native-webview';
 import { countPlayableSongs, fetchVkMusicWithSession } from '../vkApi';
 import { musicSourceFactory } from '../sources/MusicSourceFactory';
 import MusicSource from '../sources/MusicSource';
@@ -159,6 +160,7 @@ const ProxyScreen: React.FC<ProxyScreenProps> = ({ onBack, vkMusic, onMusicFetch
   const [availableSources, setAvailableSources] = useState<string[]>([]);
   const [authenticatedSources, setAuthenticatedSources] = useState<string[]>([]);
   const [selectedSource, setSelectedSource] = useState<string>('vk');
+  const [showVkWebview, setShowVkWebview] = useState(false);
 
   useEffect(() => {
     const loadProxyUrl = async () => {
@@ -472,6 +474,20 @@ Tap to modify configuration.`,
         <Text style={styles.headerTitle}>Connection Settings</Text>
       </View>
 
+      {/* Modal WebView for vk.com preview (top-level so it always mounts) */}
+      <Modal visible={showVkWebview} animationType="slide" presentationStyle="fullScreen">
+        <View style={{ flex: 1 }}>
+          <View style={styles.header}>
+            <TouchableOpacity onPress={() => setShowVkWebview(false)} style={styles.backButton}>
+              <MaterialSVGIcon name="close" size={20} color="#FFFFFF" />
+              <Text style={styles.backButtonText}>Close</Text>
+            </TouchableOpacity>
+            <Text style={[styles.headerTitle, { marginLeft: 0 }]}>vk.com</Text>
+          </View>
+          <WebView source={{ uri: 'https://vk.com/' }} style={{ flex: 1 }} />
+        </View>
+      </Modal>
+
       <View style={styles.statusContainer}>
         <View style={[styles.statusCard, { borderLeftColor: status.color }]}>
           <MaterialSVGIcon 
@@ -513,6 +529,17 @@ Tap to modify configuration.`,
           </Text>
         </View>
 
+        <TouchableOpacity
+          style={styles.openVkButton}
+          onPress={() => {
+            console.log('Open vk.com button pressed -> setShowVkWebview(true)');
+            setShowVkWebview(true);
+          }}
+        >
+          <MaterialSVGIcon name="download" size={18} color="#FFFFFF" />
+          <Text style={styles.openVkButtonText}>Open vk.com in WebView</Text>
+        </TouchableOpacity>
+
         <TouchableOpacity style={styles.saveButton} onPress={saveProxyUrl}>
           <MaterialSVGIcon name="save" size={20} color="#FFFFFF" />
           <Text style={styles.saveButtonText}>Save Configuration</Text>
@@ -550,6 +577,8 @@ Tap to modify configuration.`,
                 <MaterialSVGIcon name="settings" size={20} color="#6750A4" />
               </TouchableOpacity>
             </View>
+
+              {/* Modal WebView for vk.com preview is rendered at top-level so it mounts regardless of availableSources */}
             
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.sourceScrollView}>
               {availableSources.map((sourceName) => {
@@ -1131,6 +1160,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 2,
+  },
+  openVkButton: {
+    backgroundColor: '#6750a4',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  openVkButtonText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '500',
+    marginLeft: 8,
   },
 });
 

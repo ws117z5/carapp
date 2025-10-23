@@ -4,6 +4,7 @@ import MaterialSVGIcon from '../icons/MaterialSVGIcon';
 import { VKIcon } from '../icons';
 import { log } from '../services/NativeLoggingService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import appStateManager from '../AppStateManager';
 
 declare var global: any;
 
@@ -31,40 +32,49 @@ const MenuScreen: React.FC<MenuScreenProps> = ({
   });
 
   // Debug: Check what's actually in AsyncStorage
-  React.useEffect(() => {
-    const checkStorage = async () => {
-      try {
-        // Check multiple possible storage keys for VK session
-        const keys = [
-          '@AppStateManager:cache:vk:session', // Primary key used by AppStateManager
-          'vk_session_data', // Legacy key
-          'vk_auth_token' // Alternative key
-        ];
-        
-        for (const key of keys) {
-          const value = await AsyncStorage.getItem(key);
-          if (value) {
-            log.debug(`Found VK data in storage key "${key}": ${value.substring(0, 100)}...`, 'MENU_STORAGE_DEBUG');
-            try {
-              const parsed = JSON.parse(value);
-              log.event('VKStorageFound', { 
-                key, 
-                hasAccessToken: !!parsed.access_token, 
-                hasToken: !!parsed.token,
-                userId: parsed.userId || parsed.user_id,
-                propToken: !!vkToken 
-              });
-            } catch (e) {
-              log.debug(`Storage key "${key}" contains non-JSON data`, 'MENU_STORAGE_DEBUG');
-            }
+  // Refactor checkStorage so it can be called from event handler
+  const checkStorage = async () => {
+    try {
+      // Check multiple possible storage keys for VK session
+      const keys = [
+        '@AppStateManager:cache:vk:session', // Primary key used by AppStateManager
+        'vk_session_data', // Legacy key
+        'vk_auth_token' // Alternative key
+      ];
+      for (const key of keys) {
+        const value = await AsyncStorage.getItem(key);
+        if (value) {
+          log.debug(`Found VK data in storage key "${key}": ${value.substring(0, 100)}...`, 'MENU_STORAGE_DEBUG');
+          try {
+            const parsed = JSON.parse(value);
+            log.event('VKStorageFound', { 
+              key, 
+              hasAccessToken: !!parsed.access_token, 
+              hasToken: !!parsed.token,
+              userId: parsed.userId || parsed.user_id,
+              propToken: !!vkToken 
+            });
+          } catch (e) {
+            log.debug(`Storage key "${key}" contains non-JSON data`, 'MENU_STORAGE_DEBUG');
           }
         }
-      } catch (error) {
-        log.error('Error checking VK storage', 'MENU_STORAGE_DEBUG', error instanceof Error ? error : new Error(String(error)));
       }
-    };
-    
+    } catch (error) {
+      log.error('Error checking VK storage', 'MENU_STORAGE_DEBUG', error instanceof Error ? error : new Error(String(error)));
+    }
+  };
+
+  React.useEffect(() => {
     checkStorage();
+    // Subscribe to screen:changed event
+    const handler = () => {
+      log.debug('screen:changed event received, re-checking VK storage', 'MENU_STORAGE_DEBUG');
+      checkStorage();
+    };
+    appStateManager.on('screen:changed', handler);
+    return () => {
+      appStateManager.removeListener('screen:changed', handler);
+    };
   }, [vkToken]);
 
   const getCarStatusText = (connected: boolean, type: string) => {

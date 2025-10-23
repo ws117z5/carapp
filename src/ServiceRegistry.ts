@@ -38,7 +38,7 @@ export class ServiceRegistry {
     if (this.initialized) return;
 
     try {
-      console.log('🔧 Initializing Service Registry...');
+      console.log('Initializing Service Registry...');
       
       // Register core services
       await this.registerCoreServices();
@@ -47,12 +47,12 @@ export class ServiceRegistry {
       this.setupEventSystem();
       
       this.initialized = true;
-      console.log('✅ Service Registry initialized');
+      console.log('Service Registry initialized');
       
       // Emit initialization event
       this.emit('registry:initialized');
     } catch (error) {
-      console.error('❌ Failed to initialize Service Registry:', error);
+      console.error('Failed to initialize Service Registry:', error);
       throw error;
     }
   }
@@ -87,7 +87,7 @@ export class ServiceRegistry {
         this.initializeService(name);
       }
       
-      console.log(`📋 Service registered: ${name} (${service.lifecycle})`);
+      console.log(`Service registered: ${name} (${service.lifecycle})`);
       this.emit('service:registered', name, service);
     } catch (error) {
       console.error(`Error registering service ${name}:`, error);
@@ -192,7 +192,7 @@ export class ServiceRegistry {
       }
 
       service.initialized = true;
-      console.log(`🚀 Service initialized: ${name}`);
+      console.log(`Service initialized: ${name}`);
       this.emit('service:initialized', name, service);
     } catch (error) {
       console.error(`Error initializing service ${name}:`, error);
@@ -259,7 +259,7 @@ export class ServiceRegistry {
         console.warn('CacheManager not available:', error);
       }
 
-      console.log('🔧 Core services registered');
+      console.log('Core services registered');
     } catch (error) {
       console.error('Error registering core services:', error);
     }
@@ -364,16 +364,16 @@ export class ServiceRegistry {
   private static setupEventSystem(): void {
     // App lifecycle events
     this.on('app:initialized', () => {
-      console.log('📱 App initialized through service registry');
+      console.log('App initialized through service registry');
     });
 
     this.on('app:background', () => {
-      console.log('📱 App moved to background');
+      console.log('App moved to background');
       this.emit('services:suspend');
     });
 
     this.on('app:foreground', () => {
-      console.log('📱 App moved to foreground');
+      console.log('App moved to foreground');
       this.emit('services:resume');
     });
 
@@ -384,46 +384,46 @@ export class ServiceRegistry {
 
     // Music events
     this.on('music:source:changed', (oldSource: string, newSource: string) => {
-      console.log(`🎵 Music source changed: ${oldSource} → ${newSource}`);
+      console.log(`Music source changed: ${oldSource} → ${newSource}`);
     });
 
     this.on('music:fetched', (source: string, tracks: any[]) => {
-      console.log(`🎵 Music fetched from ${source}: ${tracks.length} tracks`);
+      console.log(`Music fetched from ${source}: ${tracks.length} tracks`);
     });
 
     // VK events
     this.on('vk:session:created', (session: any) => {
-      console.log('🔐 VK session created');
+      console.log('VK session created');
     });
 
     this.on('vk:session:expired', () => {
-      console.log('🔐 VK session expired');
+      console.log('VK session expired');
     });
 
     // Car events
     this.on('car:connected', (type: string) => {
-      console.log(`🚗 Car connected: ${type}`);
+      console.log(`Car connected: ${type}`);
     });
 
     this.on('car:disconnected', () => {
-      console.log('🚗 Car disconnected');
+      console.log('Car disconnected');
     });
 
     // Proxy events
     this.on('proxy:connected', (url: string) => {
-      console.log(`🔗 Proxy connected: ${url}`);
+      console.log(`Proxy connected: ${url}`);
     });
 
     this.on('proxy:disconnected', () => {
-      console.log('🔗 Proxy disconnected');
+      console.log('Proxy disconnected');
     });
 
     // Cache events
     this.on('cache:cleared', (type: string) => {
-      console.log(`🧹 Cache cleared: ${type}`);
+      console.log(`Cache cleared: ${type}`);
     });
 
-    console.log('📡 Event system setup completed');
+    console.log('Event system setup completed');
   }
 
   /**
@@ -505,7 +505,7 @@ export class ServiceRegistry {
    */
   static async cleanup(): Promise<void> {
     try {
-      console.log('🧹 Cleaning up services...');
+      console.log('Cleaning up services...');
       
       // Cleanup services in reverse order of registration
       const services = Array.from(this.services.entries()).reverse();
@@ -515,7 +515,7 @@ export class ServiceRegistry {
           if (service.instance && typeof service.instance.cleanup === 'function') {
             await service.instance.cleanup();
           }
-          console.log(`🧹 Service cleaned up: ${name}`);
+          console.log(`Service cleaned up: ${name}`);
         } catch (error) {
           console.error(`Error cleaning up service ${name}:`, error);
         }
@@ -526,7 +526,7 @@ export class ServiceRegistry {
       this.eventSubscriptions.clear();
       
       this.initialized = false;
-      console.log('✅ Service registry cleanup completed');
+      console.log('Service registry cleanup completed');
     } catch (error) {
       console.error('Error during service cleanup:', error);
     }

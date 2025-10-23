@@ -4,21 +4,21 @@ const fetch = require('node-fetch');
 async function testProxy() {
   const BASE_URL = 'http://localhost:3000';
   
-  console.log('🧪 Testing VK Scraping Proxy Server...\n');
+  console.log('Testing VK Scraping Proxy Server...\n');
 
   // Test 1: Health check
   try {
-    console.log('1️⃣ Testing health endpoint...');
+    console.log('1 Testing health endpoint...');
     const healthResponse = await fetch(`${BASE_URL}/health`);
     const healthData = await healthResponse.json();
-    console.log('✅ Health check:', healthData);
+    console.log('Health check:', healthData);
   } catch (error) {
-    console.error('❌ Health check failed:', error.message);
+    console.error('Health check failed:', error.message);
   }
 
   // Test 2: Scraping with dummy session data
   try {
-    console.log('\n2️⃣ Testing music scraping endpoint...');
+    console.log('\n2 Testing music scraping endpoint...');
     const scrapingResponse = await fetch(`${BASE_URL}/api/vk/scrape/music`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -28,15 +28,15 @@ async function testProxy() {
     });
     
     const scrapingData = await scrapingResponse.json();
-    console.log('📄 Scraping response status:', scrapingResponse.status);
-    console.log('📄 Scraping response:', scrapingData);
+    console.log('Scraping response status:', scrapingResponse.status);
+    console.log('Scraping response:', scrapingData);
   } catch (error) {
-    console.error('❌ Scraping test failed:', error.message);
+    console.error('Scraping test failed:', error.message);
   }
 
   // Test 3: Search endpoint
   try {
-    console.log('\n3️⃣ Testing search endpoint...');
+    console.log('\n3 Testing search endpoint...');
     const searchResponse = await fetch(`${BASE_URL}/api/vk/scrape/search`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -47,13 +47,13 @@ async function testProxy() {
     });
     
     const searchData = await searchResponse.json();
-    console.log('🔍 Search response status:', searchResponse.status);
-    console.log('🔍 Search response:', searchData);
+    console.log('Search response status:', searchResponse.status);
+    console.log('Search response:', searchData);
   } catch (error) {
-    console.error('❌ Search test failed:', error.message);
+    console.error('Search test failed:', error.message);
   }
 
-  console.log('\n✨ Test complete!');
+  console.log('\nTest complete!');
 }
 
 // Run tests if called directly

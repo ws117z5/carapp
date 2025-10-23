@@ -236,7 +236,7 @@ class AppStateManager extends SimpleEventEmitter {
     }
 
     try {
-      console.log('🚀 Initializing AppStateManager...');
+      console.log('Initializing AppStateManager...');
       
       // Load configuration
       await this.loadConfiguration();
@@ -256,9 +256,9 @@ class AppStateManager extends SimpleEventEmitter {
       this.isInitialized = true;
       this.emit('app:initialized');
       
-      console.log('✅ AppStateManager initialized successfully');
+      console.log('AppStateManager initialized successfully');
     } catch (error) {
-      console.error('❌ Failed to initialize AppStateManager:', error);
+      console.error('Failed to initialize AppStateManager:', error);
       this.emit('config:error', error as Error);
       throw error;
     }
@@ -273,11 +273,11 @@ class AppStateManager extends SimpleEventEmitter {
       if (stored) {
         const parsedConfig = JSON.parse(stored);
         this.config = this.mergeConfig(AppStateManager.DEFAULT_CONFIG, parsedConfig);
-        console.log('📄 Configuration loaded from storage');
+        console.log('Configuration loaded from storage');
       } else {
         this.config = { ...AppStateManager.DEFAULT_CONFIG };
         await this.saveConfiguration();
-        console.log('📄 Default configuration created');
+        console.log('Default configuration created');
       }
       
       this.emit('config:loaded', this.config);
@@ -291,7 +291,7 @@ class AppStateManager extends SimpleEventEmitter {
   public async saveConfiguration(): Promise<void> {
     try {
       await AsyncStorage.setItem(AppStateManager.CONFIG_KEY, JSON.stringify(this.config));
-      console.log('💾 Configuration saved');
+      console.log('Configuration saved');
     } catch (error) {
       console.error('Error saving configuration:', error);
       this.emit('config:error', error as Error);
@@ -354,7 +354,7 @@ class AppStateManager extends SimpleEventEmitter {
         metadata,
       }));
       
-      console.log(`📦 Cache set: ${key} (${metadata.size} bytes)`);
+      console.log(`Cache set: ${key} (${metadata.size} bytes)`);
     } catch (error) {
       console.error(`Error setting cache ${key}:`, error);
     }
@@ -415,7 +415,7 @@ class AppStateManager extends SimpleEventEmitter {
           await AsyncStorage.removeItem(AppStateManager.CACHE_PREFIX + key);
         }
         
-        console.log(`🧹 Cache cleared for pattern: ${pattern} (${keysToRemove.length} items)`);
+        console.log(`Cache cleared for pattern: ${pattern} (${keysToRemove.length} items)`);
         this.emit('cache:cleared', pattern);
       } else {
         // Clear all cache
@@ -426,7 +426,7 @@ class AppStateManager extends SimpleEventEmitter {
         const cacheKeys = keys.filter(key => key.startsWith(AppStateManager.CACHE_PREFIX));
         await AsyncStorage.multiRemove(cacheKeys);
         
-        console.log(`🧹 All cache cleared (${cacheKeys.length} items)`);
+        console.log(`All cache cleared (${cacheKeys.length} items)`);
         this.emit('cache:cleared', 'all');
       }
     } catch (error) {
@@ -467,7 +467,7 @@ class AppStateManager extends SimpleEventEmitter {
         }
       }
       
-      console.log(`📊 Cache metadata loaded: ${this.cacheMetadata.size} items`);
+      console.log(`Cache metadata loaded: ${this.cacheMetadata.size} items`);
     } catch (error) {
       console.error('Error loading cache metadata:', error);
     }
@@ -489,7 +489,7 @@ class AppStateManager extends SimpleEventEmitter {
       }
       
       if (expiredKeys.length > 0) {
-        console.log(`🧹 Cleaned up ${expiredKeys.length} expired cache items`);
+        console.log(`Cleaned up ${expiredKeys.length} expired cache items`);
       }
     } catch (error) {
       console.error('Error cleaning up expired cache:', error);
@@ -501,7 +501,7 @@ class AppStateManager extends SimpleEventEmitter {
    */
   public registerService(name: string, service: any): void {
     this.services.set(name, service);
-    console.log(`📋 Service registered: ${name}`);
+    console.log(`Service registered: ${name}`);
   }
 
   public getService<T = any>(name: string): T | null {
@@ -527,7 +527,7 @@ class AppStateManager extends SimpleEventEmitter {
       this.registerService('vkTrack', VkTrackUtils);
       this.registerService('vkApi', VkApiUtils);
       
-      console.log('🔧 Core services initialized');
+      console.log('Core services initialized');
     } catch (error) {
       console.error('Error initializing services:', error);
       throw error;
@@ -541,12 +541,12 @@ class AppStateManager extends SimpleEventEmitter {
       if (carConfig.autoConnect) {
         // Setup car event listeners
         const connectListener = CarIntegration.onCarConnect((type: 'carplay' | 'androidauto') => {
-          console.log('🚗 Car connected:', type);
+          console.log('Car connected:', type);
           this.emit('car:connected', type);
         });
 
         const disconnectListener = CarIntegration.onCarDisconnect(() => {
-          console.log('🚗 Car disconnected');
+          console.log('Car disconnected');
           this.emit('car:disconnected');
         });
         
@@ -555,7 +555,7 @@ class AppStateManager extends SimpleEventEmitter {
         this.registerService('carDisconnectListener', disconnectListener);
       }
       
-      console.log('🚗 Car integration initialized');
+      console.log('Car integration initialized');
     } catch (error) {
       console.error('Error initializing car integration:', error);
       // Don't throw - car integration is optional
@@ -649,7 +649,7 @@ class AppStateManager extends SimpleEventEmitter {
       this.services.clear();
       this.removeAllListeners();
       
-      console.log('🧹 AppStateManager cleanup completed');
+      console.log('AppStateManager cleanup completed');
     } catch (error) {
       console.error('Error during cleanup:', error);
     }
